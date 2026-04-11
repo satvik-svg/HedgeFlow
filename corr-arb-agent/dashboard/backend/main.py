@@ -24,6 +24,12 @@ from config.settings import ASSETS, LIVE_ASSETS, LOOKBACK_DAYS, ZSCORE_THRESHOLD
 DATA_DIR = PROJECT_ROOT / "data"
 TRADES_FILE = DATA_DIR / "pending_trades.json"
 BASESCAN_TX_URL = "https://sepolia.etherscan.io/tx/"
+LOG_DIR = PROJECT_ROOT / "logs" / "agents"
+LOG_FILES = {
+    "monitor": "monitor.log",
+    "watcher": "watcher.log",
+    "settler": "settler.log",
+}
 
 
 class DashboardState:
@@ -93,6 +99,18 @@ def _extract_tx_hashes(trade: dict[str, Any]) -> list[str]:
         if isinstance(tx_hash, str) and tx_hash:
             tx_hashes.append(tx_hash)
     return tx_hashes
+
+
+def _tail_lines(file_path: Path, max_lines: int) -> list[str]:
+    if not file_path.exists():
+        return []
+
+    try:
+        with file_path.open("r", encoding="utf-8", errors="replace") as file:
+            lines = file.readlines()
+        return [line.rstrip("\n") for line in lines[-max_lines:] if line.strip()]
+    except Exception:
+        return []
 
 
 def _format_trade(trade: dict[str, Any]) -> dict[str, Any]:
@@ -293,3 +311,28 @@ def get_trade_by_id(trade_id: str) -> Any:
 def get_performance() -> dict[str, Any]:
     trades = _load_trades()
     return _compute_performance(trades)
+
+
+@app.get("/api/logs")
+def get_logs(lines: int = 80) -> dict[str, Any]:
+    max_lines = max(10, min(lines, 400))
+    services: dict[str, Any] = {}
+    combined: list[dict[str, str]] = []
+
+    for service_name, file_name in LOG_FILES.items():
+        path = LOG_DIR / file_name
+        log_lines = _tail_lines(path, max_lines)
+        services[service_name] = {
+            "exists": path.exists(),
+            "lineCount": len(log_lines),
+            "lines": log_lines,
+        }
+
+        for line in log_lines[-40:]:
+            combined.append({"service": service_name, "line": line})
+
+    return {
+        "logDir": str(LOG_DIR),
+        "services": services,
+        "combined": combined[-120:],
+    }

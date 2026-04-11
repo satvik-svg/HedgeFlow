@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
+import { apiFetchJson } from "../lib/api";
 
 export default function TradeLatest() {
   const navigate = useNavigate();
@@ -9,8 +8,7 @@ export default function TradeLatest() {
   useEffect(() => {
     async function redirect() {
       try {
-        const res = await fetch(`${API_BASE}/api/trades`);
-        const data = await res.json();
+        const data = await apiFetchJson("/api/trades");
         const items = data.items || [];
 
         if (items.length > 0 && items[0].id) {
