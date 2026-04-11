@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
+import { apiFetchJson, API_BASES } from "../lib/api";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 const REFRESH_MS = 30000;
 
 function Icon({ name, style }) {
@@ -169,6 +169,7 @@ export default function Dashboard() {
   const [trades, setTrades] = useState([]);
   const [tradeTotal, setTradeTotal] = useState(0);
   const [performance, setPerformance] = useState(null);
+  const [runtimeLogs, setRuntimeLogs] = useState({ combined: [] });
   const [lastUpdated, setLastUpdated] = useState(null);
   const [error, setError] = useState("");
   const [backendReady, setBackendReady] = useState(false);
@@ -176,11 +177,19 @@ export default function Dashboard() {
   const loadAll = useCallback(async () => {
     try {
       const [agentRes, corrRes, tradesRes, perfRes] = await Promise.all([
-        fetch(`${API_BASE}/api/agent`).then((res) => res.json()),
-        fetch(`${API_BASE}/api/correlations`).then((res) => res.json()),
-        fetch(`${API_BASE}/api/trades`).then((res) => res.json()),
-        fetch(`${API_BASE}/api/performance`).then((res) => res.json()),
+        apiFetchJson("/api/agent"),
+        apiFetchJson("/api/correlations"),
+        apiFetchJson("/api/trades"),
+        apiFetchJson("/api/performance"),
       ]);
+
+      // Logs are non-blocking: dashboard should still render if logs endpoint is unavailable.
+      let logsRes = { combined: [] };
+      try {
+        logsRes = await apiFetchJson("/api/logs?lines=80");
+      } catch {
+        logsRes = { combined: [] };
+      }
 
       if (corrRes?.error) throw new Error(corrRes.error);
 
@@ -189,11 +198,15 @@ export default function Dashboard() {
       setTrades(tradesRes.items || []);
       setTradeTotal(tradesRes.total || 0);
       setPerformance(perfRes);
+      setRuntimeLogs(logsRes);
       setLastUpdated(new Date());
       setError("");
       setBackendReady(true);
     } catch (err) {
-      setError(err.message || "Failed to refresh dashboard data");
+      setBackendReady(false);
+      setError(
+        `${err.message || "Failed to refresh dashboard data"}. API candidates: ${API_BASES.join(", ")}`
+      );
     }
   }, []);
 
@@ -209,6 +222,7 @@ export default function Dashboard() {
   }, [correlations]);
 
   const activityEvents = useMemo(() => buildActivityEvents(trades), [trades]);
+  const logEntries = runtimeLogs?.combined || [];
   const signalStatus = useMemo(() => getSignalStatus(trades), [trades]);
   const watcherStatus = useMemo(() => getWatcherStatus(trades), [trades]);
   const settlerStatus = useMemo(() => getSettlerStatus(trades), [trades]);
@@ -340,6 +354,27 @@ export default function Dashboard() {
             ))}
           </ul>
         </div>
+
+        <section className="panel" style={{ marginBottom: 20 }}>
+          <div className="panel-head">
+            <h3>Runtime Logs</h3>
+            <span>{logEntries.length} lines</span>
+          </div>
+          <div className="runtime-log-list">
+            {logEntries.length === 0 ? (
+              <p className="empty">No runtime logs yet. Start agents and refresh.</p>
+            ) : (
+              logEntries.map((entry, idx) => (
+                <div className="runtime-log-line" key={`${entry.service}-${idx}`}>
+                  <span className={`runtime-log-service runtime-${entry.service}`}>
+                    {entry.service}
+                  </span>
+                  <span className="runtime-log-text">{entry.line}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
 
         {/* ── Metrics Row ────────────────────────── */}
         <section className="metrics">

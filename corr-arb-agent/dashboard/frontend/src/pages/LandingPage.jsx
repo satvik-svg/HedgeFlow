@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
+import { apiFetchJson } from "../lib/api";
 
 const ETHERSCAN_BASE = "https://sepolia.etherscan.io/address/";
 const CONTRACTS = {
@@ -29,8 +28,8 @@ export default function LandingPage() {
     async function load() {
       try {
         const [agentRes, tradesRes] = await Promise.all([
-          fetch(`${API_BASE}/api/agent`).then((r) => r.json()),
-          fetch(`${API_BASE}/api/trades`).then((r) => r.json()),
+          apiFetchJson("/api/agent"),
+          apiFetchJson("/api/trades"),
         ]);
         setStats({
           trades: tradesRes.total || 0,

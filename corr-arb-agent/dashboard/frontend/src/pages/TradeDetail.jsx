@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
+import { apiFetchJson } from "../lib/api";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 const ETHERSCAN_TX = "https://sepolia.etherscan.io/tx/";
 const ETHERSCAN_ADDR = "https://sepolia.etherscan.io/address/";
 const CONTRACTS = {
@@ -33,8 +33,8 @@ export default function TradeDetail() {
     try {
       setLoading(true);
       const [tradeRes, allRes] = await Promise.all([
-        fetch(`${API_BASE}/api/trades/${id}`).then((r) => r.json()),
-        fetch(`${API_BASE}/api/trades`).then((r) => r.json()),
+        apiFetchJson(`/api/trades/${id}`),
+        apiFetchJson("/api/trades"),
       ]);
 
       if (tradeRes.error) {
