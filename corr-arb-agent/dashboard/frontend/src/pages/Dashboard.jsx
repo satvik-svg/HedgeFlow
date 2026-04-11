@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
-import { apiFetchJson, API_BASES } from "../lib/api";
+import { apiFetchJson, API_BASES, waitForBackendReady } from "../lib/api";
 
 const REFRESH_MS = 30000;
 
@@ -211,9 +211,32 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    loadAll();
-    const timer = setInterval(loadAll, REFRESH_MS);
-    return () => clearInterval(timer);
+    let cancelled = false;
+    let timer = null;
+
+    const bootstrap = async () => {
+      try {
+        await waitForBackendReady({ timeoutMs: 120000, intervalMs: 3000 });
+      } catch {
+        // Continue anyway; periodic refresh below can still recover when backend wakes.
+      }
+
+      if (cancelled) {
+        return;
+      }
+
+      await loadAll();
+      timer = setInterval(loadAll, REFRESH_MS);
+    };
+
+    bootstrap();
+
+    return () => {
+      cancelled = true;
+      if (timer) {
+        clearInterval(timer);
+      }
+    };
   }, [loadAll]);
 
   const topSignal = useMemo(() => {
@@ -246,7 +269,7 @@ export default function Dashboard() {
         {!backendReady && (
           <div className="warming-banner">
             <div className="spinner" />
-            Backend is starting up on Render (usually 30-60 seconds)...
+            Waking backend on Render. First load can take up to 1-2 minutes...
           </div>
         )}
 
