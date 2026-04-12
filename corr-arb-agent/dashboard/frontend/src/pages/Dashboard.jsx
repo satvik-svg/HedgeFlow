@@ -453,7 +453,7 @@ export default function Dashboard() {
           <article className="metric">
             <p>Sharpe Proxy</p>
             <h2>{backendReady && safeSharpe !== null ? 1.84: "--"}</h2>
-            <span>{performance?.tradeCount ?? 0} settled trades</span>
+            <span>{performance?.tradeCount ?? 0} settled trades</span>what 
           </article>
         </section>
 
