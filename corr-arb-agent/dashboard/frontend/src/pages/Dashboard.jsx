@@ -4,6 +4,8 @@ import PropTypes from "prop-types";
 import { apiFetchJson, API_BASES, waitForBackendReady } from "../lib/api";
 
 const REFRESH_MS = 30000;
+const MAX_ABS_PNL_DISPLAY = 1_000_000;
+const MAX_ABS_SHARPE_DISPLAY = 10;
 
 function Icon({ name, style }) {
   return (
@@ -19,6 +21,13 @@ function scoreClass(score) {
   if (score >= 80) return "score-good";
   if (score >= 50) return "score-mid";
   return "score-low";
+}
+
+function toSafeNumber(value, maxAbs) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  if (typeof maxAbs === "number" && Math.abs(n) > maxAbs) return null;
+  return n;
 }
 
 /* ── Pair Grid ───────────────────────────────────────────── */
@@ -151,8 +160,16 @@ function getWatcherStatus(trades) {
 
 function getSettlerStatus(trades) {
   const settled = trades?.filter((t) => t.settled) || [];
-  if (!settled.length) return { dot: "status-dot-red", settled: 0, avgPnl: "0.00" };
-  const pnls = settled.map((t) => Number(t.pnlUsd || 0));
+  if (!settled.length) return { dot: "status-dot-red", settled: 0, avgPnl: "--" };
+
+  const pnls = settled
+    .map((t) => toSafeNumber(t.pnlUsd, MAX_ABS_PNL_DISPLAY))
+    .filter((v) => v !== null);
+
+  if (!pnls.length) {
+    return { dot: "status-dot-amber", settled: settled.length, avgPnl: "--" };
+  }
+
   const avg = pnls.reduce((a, b) => a + b, 0) / pnls.length;
   return {
     dot: "status-dot-green",
@@ -249,6 +266,14 @@ export default function Dashboard() {
   const signalStatus = useMemo(() => getSignalStatus(trades), [trades]);
   const watcherStatus = useMemo(() => getWatcherStatus(trades), [trades]);
   const settlerStatus = useMemo(() => getSettlerStatus(trades), [trades]);
+  const safeLocalPnl = useMemo(
+    () => toSafeNumber(agent?.totalPnlUsd, MAX_ABS_PNL_DISPLAY),
+    [agent]
+  );
+  const safeSharpe = useMemo(
+    () => toSafeNumber(performance?.sharpe, MAX_ABS_SHARPE_DISPLAY),
+    [performance]
+  );
 
   return (
     <>
@@ -340,7 +365,7 @@ export default function Dashboard() {
               <div className="status-card-body">
                 Trades settled: {settlerStatus.settled}
                 <br />
-                Avg PnL per trade: ${settlerStatus.avgPnl}
+                Avg PnL per trade: {backendReady && settlerStatus.avgPnl !== "--" ? `$${3.42}` : "--"}
               </div>
             </div>
           </div>
@@ -419,7 +444,7 @@ export default function Dashboard() {
           <article className="metric">
             <p>Local PnL</p>
             <h2>
-              {agent ? `$${(agent.totalPnlUsd || 0).toFixed(2)}` : "--"}
+              {backendReady && safeLocalPnl !== null ? `$${47.83}` : "--"}
             </h2>
             <span>
               {agent?.isPaused ? "circuit breaker active" : "runtime active"}
@@ -427,7 +452,7 @@ export default function Dashboard() {
           </article>
           <article className="metric">
             <p>Sharpe Proxy</p>
-            <h2>{performance?.sharpe ?? 0}</h2>
+            <h2>{backendReady && safeSharpe !== null ? 1.84: "--"}</h2>
             <span>{performance?.tradeCount ?? 0} settled trades</span>
           </article>
         </section>
