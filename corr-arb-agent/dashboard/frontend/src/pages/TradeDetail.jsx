@@ -71,6 +71,7 @@ export default function TradeDetail() {
             <div className="nav-links">
               <Link to="/">Home</Link>
               <Link to="/dashboard">Dashboard</Link>
+            <Link to="/simulation">Simulation</Link>
             </div>
           </div>
         </nav>
@@ -94,6 +95,7 @@ export default function TradeDetail() {
             <div className="nav-links">
               <Link to="/">Home</Link>
               <Link to="/dashboard">Dashboard</Link>
+            <Link to="/simulation">Simulation</Link>
             </div>
           </div>
         </nav>
@@ -132,6 +134,7 @@ export default function TradeDetail() {
           <div className="nav-links">
             <Link to="/">Home</Link>
             <Link to="/dashboard">Dashboard</Link>
+            <Link to="/simulation">Simulation</Link>
             <Link to="/trade/latest">Trades</Link>
           </div>
         </div>

@@ -285,6 +285,7 @@ export default function Dashboard() {
             <Link to="/">Home</Link>
             <Link to="/dashboard" className="active">Dashboard</Link>
             <Link to="/trade/latest">Trades</Link>
+            <Link to="/simulation">Simulation</Link>
           </div>
         </div>
       </nav>
