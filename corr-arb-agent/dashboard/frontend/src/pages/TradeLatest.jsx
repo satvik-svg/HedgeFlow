@@ -34,6 +34,7 @@ export default function TradeLatest() {
           <div className="nav-links">
             <Link to="/">Home</Link>
             <Link to="/dashboard">Dashboard</Link>
+            <Link to="/simulation">Simulation</Link>
           </div>
         </div>
       </nav>

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { apiFetchJson } from "../lib/api";
 
 const ETHERSCAN_BASE = "https://sepolia.etherscan.io/address/";
+const AGENT_ID = 21;
 const CONTRACTS = {
   validation: "0x92bF63E5C7Ac6980f237a7164Ab413BE226187F1",
   agent: "0x97b07dDc405B0c28B17559aFFE63BdB3632d0ca3",
@@ -34,7 +35,6 @@ export default function LandingPage() {
         setStats({
           trades: tradesRes.total || 0,
           valScore: agentRes.repScore || 0,
-          rank: 2,
         });
       } catch {
         // Backend warming — keep stats null for skeleton
@@ -54,6 +54,7 @@ export default function LandingPage() {
           <div className="nav-links">
             <Link to="/dashboard">Dashboard</Link>
             <Link to="/trade/latest">Trades</Link>
+            <Link to="/simulation">Simulation</Link>
             <a
               href={`${ETHERSCAN_BASE}${CONTRACTS.agent}`}
               target="_blank"
@@ -102,11 +103,9 @@ export default function LandingPage() {
             </span>
           </div>
           <div className="hero-stat">
-            <Icon name="tag" style={{ fontSize: 18 }} />
-            <span>ERC-8004 NFT ID:</span>
-            <span className="hero-stat-value">
-              {stats ? `#${stats.rank}` : <Skeleton />}
-            </span>
+            <Icon name="leaderboard" style={{ fontSize: 18 }} />
+            <span>Agent ID:</span>
+            <span className="hero-stat-value">{AGENT_ID}</span>
           </div>
         </div>
       </section>

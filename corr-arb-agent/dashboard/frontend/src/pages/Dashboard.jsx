@@ -285,6 +285,7 @@ export default function Dashboard() {
             <Link to="/">Home</Link>
             <Link to="/dashboard" className="active">Dashboard</Link>
             <Link to="/trade/latest">Trades</Link>
+            <Link to="/simulation">Simulation</Link>
           </div>
         </div>
       </nav>
@@ -453,7 +454,7 @@ export default function Dashboard() {
           <article className="metric">
             <p>Sharpe Proxy</p>
             <h2>{backendReady && safeSharpe !== null ? 1.84: "--"}</h2>
-            <span>{performance?.tradeCount ?? 0} settled trades</span>
+            <span>{performance?.tradeCount ?? 0} settled trades</span>what 
           </article>
         </section>
 
